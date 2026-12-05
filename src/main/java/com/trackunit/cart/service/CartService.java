@@ -1,5 +1,6 @@
 package com.trackunit.cart.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -10,6 +11,7 @@ import com.trackunit.cart.catalog.ProductCatalog;
 import com.trackunit.cart.domain.Cart;
 import com.trackunit.cart.domain.CartItem;
 import com.trackunit.cart.domain.ItemAdded;
+import com.trackunit.cart.domain.ItemRemoved;
 import com.trackunit.cart.events.EventPublisher;
 import com.trackunit.cart.persistence.CartRepository;
 
@@ -48,6 +50,19 @@ public class CartService {
 		publisher.publish(new ItemAdded(UUID.randomUUID(), cartId, productId, quantity, product.unitPrice(),
 				Instant.now()));
 		return new AddItemResult(CartView.Line.of(item, product), created);
+	}
+
+	/**
+	 * Removes the whole line when {@code quantity} is null, otherwise lowers it by that amount.
+	 * Saves, and only then publishes {@link ItemRemoved} with the amount removed.
+	 */
+	public void removeItem(UUID cartId, String productId, Integer quantity) {
+		Cart cart = repository.findById(cartId).orElseThrow(() -> new CartNotFoundException(cartId));
+		int removed = quantity == null ? cart.removeLine(productId) : cart.remove(productId, quantity);
+		repository.save(cart);
+		// A product dropped from the catalogue can still be removed; its event then has no price.
+		BigDecimal unitPrice = catalog.findById(productId).map(Product::unitPrice).orElse(null);
+		publisher.publish(new ItemRemoved(UUID.randomUUID(), cartId, productId, removed, unitPrice, Instant.now()));
 	}
 
 }

@@ -50,4 +50,39 @@ public class Cart {
 		return item;
 	}
 
+	/**
+	 * Removes the whole line for this product. Returns the amount removed.
+	 */
+	public int removeLine(String productId) {
+		CartItem removed = items.remove(productId);
+		if (removed == null) {
+			throw new ItemNotInCartException(productId);
+		}
+		return removed.quantity();
+	}
+
+	/**
+	 * Lowers the line's quantity, dropping the line at zero. Removing more than the cart holds is
+	 * rejected and leaves the cart unchanged. Returns the amount removed.
+	 */
+	public int remove(String productId, int quantity) {
+		if (quantity <= 0) {
+			throw new IllegalArgumentException("quantity must be positive, was " + quantity);
+		}
+		CartItem existing = items.get(productId);
+		if (existing == null) {
+			throw new ItemNotInCartException(productId);
+		}
+		if (quantity > existing.quantity()) {
+			throw new InsufficientQuantityException(productId, quantity, existing.quantity());
+		}
+		if (quantity == existing.quantity()) {
+			items.remove(productId);
+		}
+		else {
+			items.put(productId, new CartItem(productId, existing.quantity() - quantity));
+		}
+		return quantity;
+	}
+
 }
