@@ -71,6 +71,33 @@ class CartControllerPostTest {
 			.andExpect(jsonPath("$.total").value(59.97));
 	}
 
+	@Test
+	void addingToOneCartLeavesAnotherCartUntouched() throws Exception {
+		UUID cartA = UUID.randomUUID();
+		UUID cartB = UUID.randomUUID();
+		postItem(cartA, """
+				{ "productId": "sku-42", "quantity": 2 }
+				""");
+
+		postItem(cartB, """
+				{ "productId": "sku-42", "quantity": 1 }
+				""")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.quantity").value(1));
+
+		mockMvc.perform(get("/carts/{cartId}/items", cartA))
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].quantity").value(2))
+			.andExpect(jsonPath("$.total").value(39.98));
+		mockMvc.perform(get("/carts/{cartId}/items", cartB))
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].quantity").value(1))
+			.andExpect(jsonPath("$.total").value(19.99));
+
+		assertThat(publisher.eventsFor(cartA)).hasSize(1);
+		assertThat(publisher.eventsFor(cartB)).hasSize(1);
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {
 			"{ \"productId\": \"sku-42\", \"quantity\": 0 }",
