@@ -32,4 +32,22 @@ public class Cart {
 		return List.copyOf(items.values());
 	}
 
+	public boolean contains(String productId) {
+		return items.containsKey(productId);
+	}
+
+	/**
+	 * Adds to the existing line for this product, or creates one. Returns the resulting line.
+	 */
+	public CartItem add(String productId, int quantity) {
+		if (quantity <= 0) {
+			throw new IllegalArgumentException("quantity must be positive, was " + quantity);
+		}
+		CartItem existing = items.get(productId);
+		int newQuantity = existing == null ? quantity : Math.addExact(existing.quantity(), quantity);
+		CartItem item = new CartItem(productId, newQuantity);
+		items.put(productId, item);
+		return item;
+	}
+
 }

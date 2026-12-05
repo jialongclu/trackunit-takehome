@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * An immutable record of a successful cart change, published only after the cart is saved.
  */
-public interface CartEvent {
+public sealed interface CartEvent permits ItemAdded {
 
 	UUID eventId();
 
